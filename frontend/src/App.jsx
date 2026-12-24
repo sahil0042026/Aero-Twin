@@ -51,9 +51,31 @@ function Root() {
   ))
 }
 
+function CollocationPoints() {
+  const [geo, setGeo] = useState(null)
+
+  useEffect(() => {
+    fetch('/collocation.json')
+      .then(r => r.json())
+      .then(d => {
+        const g = new THREE.BufferGeometry()
+        g.setAttribute('position', new THREE.Float32BufferAttribute(d.interior.flat(), 3))
+        setGeo(g)
+      })
+  }, [])
+
+  if (!geo) return null
+  return (
+    <points geometry={geo} position={[0, -2, 0]}>
+      <pointsMaterial size={0.025} color="#ffd166" />
+    </points>
+  )
+}
+
 export default function App() {
   const [time, setTime] = useState(6)
   const [wireframe, setWireframe] = useState(false)
+  const [showPoints, setShowPoints] = useState(false)
 
   return (
     <>
@@ -62,19 +84,27 @@ export default function App() {
         color: 'white', fontFamily: 'sans-serif',
         display: 'flex', alignItems: 'center', gap: 12,
       }}>
+
         <button onClick={() => setWireframe(w => !w)}>
           {wireframe ? 'Solid' : 'Show mesh'}
         </button>
+
+        <button onClick={() => setShowPoints(p => !p)}>
+          {showPoints ? 'Hide points' : 'Show points'}
+        </button>
+
         <span>Time: {time.toFixed(1)} s</span>
         <input
           type="range" min="0" max="10" step="0.1" value={time}
           onChange={e => setTime(parseFloat(e.target.value))}
           style={{ flex: 1 }}
         />
+
         <span style={{
           width: 120, height: 12, borderRadius: 6,
           background: 'linear-gradient(to right, blue, cyan, lime, yellow, red)',
         }} />
+
         <span>cold → hot</span>
       </div>
 
@@ -84,6 +114,7 @@ export default function App() {
         <Environment preset="city" />
         <Blade time={time} wireframe={wireframe} />
         <Root />
+        {showPoints && <CollocationPoints />} 
         <Grid position={[0, -3.1, 0]} args={[20, 20]} infiniteGrid />
         <OrbitControls makeDefault target={[0, 0, 0]} />
       </Canvas>
