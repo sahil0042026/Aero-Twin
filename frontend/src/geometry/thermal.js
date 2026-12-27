@@ -29,3 +29,36 @@ export function colormap(v) {
   }
   return STOPS[STOPS.length - 1][1]
 }
+
+// Fake temperature se colour (jab predictions.json na ho)
+export function paintBlade(geometry, time) {
+  const uv = geometry.attributes.uv
+  const col = geometry.attributes.color
+  for (let i = 0; i < uv.count; i++) {
+    const T = fakeTemperature(uv.getX(i), uv.getY(i), time)
+    const [r, g, b] = colormap(T)
+    col.setXYZ(i, r, g, b)
+  }
+  col.needsUpdate = true
+}
+
+// predictions.json se colour (PINN ya dummy data)
+export function paintFromPrediction(geometry, data, time) {
+  const col = geometry.attributes.color
+  const { times, T } = data
+
+  // time ke dono taraf ke time-steps dhundo
+  const k = Math.min(
+    times.length - 2,
+    Math.max(0, Math.floor((time / 10) * (times.length - 1)))
+  )
+  // dono ke beech kitna aage hain (0 se 1)
+  const f = (time - times[k]) / (times[k + 1] - times[k])
+
+  for (let i = 0; i < col.count; i++) {
+    const v = T[k][i] + (T[k + 1][i] - T[k][i]) * f
+    const [r, g, b] = colormap(Math.min(1, Math.max(0, v)))
+    col.setXYZ(i, r, g, b)
+  }
+  col.needsUpdate = true
+}

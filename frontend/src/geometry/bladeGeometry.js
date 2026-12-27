@@ -1,5 +1,19 @@
 import * as THREE from 'three'
 
+export function exportVertices() {
+  const g = createBladeGeometry()
+  const p = g.attributes.position.array
+  const points = []
+  for (let i = 0; i < p.length; i += 3) {
+    points.push([+p[i].toFixed(4), +p[i + 1].toFixed(4), +p[i + 2].toFixed(4)])
+  }
+  const blob = new Blob([JSON.stringify(points)], { type: 'application/json' })
+  const a = document.createElement('a')
+  a.href = URL.createObjectURL(blob)
+  a.download = 'blade_vertices.json'
+  a.click()
+}
+
 export function createBladeGeometry({
   span = 4, rootChord = 1.2, tipChord = 0.6,
   twistDeg = 35, thickness = 0.12, camber = 0.06,

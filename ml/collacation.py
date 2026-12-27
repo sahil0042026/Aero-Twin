@@ -33,12 +33,11 @@ def blade_point(s, x, f):
     return np.stack([X, Y, Z], axis=1)
 
 
-def sample(n, f_fixed=None):
-    s = rng.random(n)
+def sample(n, f_fixed=None, s_fixed=None):
+    s = rng.random(n) if s_fixed is None else np.full(n, s_fixed)
     x = rng.random(n)
     f = rng.uniform(-1, 1, n) if f_fixed is None else np.full(n, f_fixed)
     return blade_point(s, x, f)
-
 
 def with_time(pts, t=None):
     n = len(pts)
@@ -52,7 +51,9 @@ interior = with_time(sample(20000))
 # 2) Boundary points: blade ki surface par (boundary condition ke liye)
 upper = with_time(sample(2000, f_fixed=+1))
 lower = with_time(sample(2000, f_fixed=-1))
-boundary = np.vstack([upper, lower])
+tip   = with_time(sample(500, s_fixed=1.0))
+root  = with_time(sample(500, s_fixed=0.0))
+boundary = np.vstack([upper, lower, tip, root])
 
 # 3) Initial points: t = 0 par (initial condition ke liye)
 initial = with_time(sample(2000), t=0.0)
@@ -60,9 +61,15 @@ initial = with_time(sample(2000), t=0.0)
 np.savez("collocation.npz", interior=interior, boundary=boundary, initial=initial)
 
 # UI preview ke liye sirf 5000 interior points (x, y, z) JSON mein
-preview = interior[:5000, :3].round(4).tolist()
+def preview(arr, n):
+    idx = rng.choice(len(arr), min(n, len(arr)), replace=False)
+    return arr[idx, :3].round(4).tolist()
+
 with open("collocation.json", "w") as fh:
-    json.dump({"interior": preview}, fh)
+    json.dump({
+        "interior": preview(interior, 3000),
+        "boundary": preview(boundary, 3000),
+    }, fh)
 
 print("interior:", interior.shape)
 print("boundary:", boundary.shape)
